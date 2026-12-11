@@ -1,9 +1,14 @@
-
-from fastapi import FastAPI
+import os
 from datetime import datetime, timezone
 
+from fastapi import FastAPI
+
 APP_NAME = "DevOps GitOps Demo"
-APP_VERSION = "1.0.0"
+APP_VERSION = os.getenv("APP_VERSION", "1.1.0")
+APP_MESSAGE = os.getenv(
+    "APP_MESSAGE",
+    "Hello! Application is running successfully."
+)
 
 app = FastAPI(
     title=APP_NAME,
@@ -17,7 +22,7 @@ async def root():
     return {
         "application": APP_NAME,
         "version": APP_VERSION,
-        "message": "Hello! Application is running successfully.",
+        "message": APP_MESSAGE,
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
 
