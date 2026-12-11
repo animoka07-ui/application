@@ -63,3 +63,43 @@ jobs:
           tags: |
             animoka/devops-gitops-demo:latest
             animoka/devops-gitops-demo:${{ github.sha }}
+
+      - name: Checkout GitOps repository
+        uses: actions/checkout@v4
+        with:
+          repository: animoka07-ui/kubernetes-gitops
+          token: ${{ secrets.GITOPS_REPO_TOKEN }}
+          path: gitops
+
+      - name: Update image tag in GitOps repository
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          path = Path("gitops/devops-app/values.yaml")
+          content = path.read_text(encoding="utf-8")
+
+          tag = os.environ["IMAGE_TAG"]
+          updated, count = re.subn(
+              r'(?m)^(  tag:\s*")[^"]+(")$',
+              rf'\g<1>{tag}\g<2>',
+              content,
+              count=1
+          )
+
+          if count != 1:
+              raise SystemExit("Could not find image tag in values.yaml")
+
+          path.write_text(updated, encoding="utf-8")
+          print(f"Updated image tag to {tag}")
+          PY
+
+          git -C gitops config user.name "github-actions[bot]"
+          git -C gitops config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C gitops add devops-app/values.yaml
+          git -C gitops commit -m "Deploy image ${IMAGE_TAG}"
+          git -C gitops push
